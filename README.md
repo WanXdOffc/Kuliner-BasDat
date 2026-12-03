@@ -56,11 +56,9 @@ No stored function or stored procedure definitions are present in the current SQ
 ### 1. Clone the repository
 
 ```powershell
-git clone <repository-url>
+git clone https://github.com/WanXdOffc/Kuliner-BasDat
 cd Kuliner
 ```
-
-Replace `<repository-url>` with the repository URL.
 
 ### 2. Create and activate a virtual environment
 
