@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard Analitik Penjualan</h1>
+
+<!-- RINGKASAN AGREGASI: COUNT, SUM, AVG, MIN, MAX -->
+<div class="cards">
+    <div class="card">
+        <h3>Jumlah Transaksi</h3>
+        <p>{{ ringkasan.jml_transaksi }}</p>
+    </div>
+    <div class="card">
+        <h3>Total Pendapatan</h3>
+        <p>Rp{{ "{:,.0f}".format(ringkasan.total_omzet) }}</p>
+    </div>
+    <div class="card">
+        <h3>Rata-Rata Nota</h3>
+        <p>Rp{{ "{:,.0f}".format(ringkasan.rata_rata) }}</p>
+    </div>
+    <div class="card">
+        <h3>Nota Terendah</h3>
+        <p>Rp{{ "{:,.0f}".format(ringkasan.terendah) }}</p>
+    </div>
+    <div class="card">
+        <h3>Nota Tertinggi</h3>
+        <p>Rp{{ "{:,.0f}".format(ringkasan.tertinggi) }}</p>
+    </div>
+</div>
+
+<!-- QUERY ANALITIS 1: TOP 5 MENU TERLARIS -->
+<section class="box">
+    <h2>Top 5 Menu Paling Laris</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID Menu</th>
+                <th>Nama Menu</th>
+                <th>Level</th>
+                <th>Total Terjual</th>
+                <th>Total Omzet</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in top_menu %}
+            <tr>
+                <td>{{ m.ID_Menu }}</td>
+                <td>{{ m.Nama_Jenis }}</td>
+                <td>{{ m.Nama_Level }}</td>
+                <td>{{ m.total_qty }}</td>
+                <td>Rp{{ "{:,.0f}".format(m.total_omzet) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<div class="grid-2">
+    <!-- QUERY ANALITIS 2: KINERJA KASIR (LEFT JOIN) -->
+    <section class="box">
+        <h2>Evaluasi Kinerja Kasir</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Kasir</th>
+                    <th>Jumlah Nota</th>
+                    <th>Total Penjualan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for k in kinerja_kasir %}
+                <tr>
+                    <td>{{ k.ID_Ksr }} - {{ k.Nama_Ksr }}</td>
+                    <td>{{ k.jml_nota }}</td>
+                    <td>Rp{{ "{:,.0f}".format(k.total_jual) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- QUERY ANALITIS 3: OMZET PER KATEGORI MENU -->
+    <section class="box">
+        <h2>Pendapatan per Kategori</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Kategori</th>
+                    <th>Item Terjual</th>
+                    <th>Total Pendapatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for kat in omzet_kategori %}
+                <tr>
+                    <td>{{ kat.Nama_Kat }}</td>
+                    <td>{{ kat.total_item }}</td>
+                    <td>Rp{{ "{:,.0f}".format(kat.total_pendapatan) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<!-- QUERY ANALITIS 4: PERBANDINGAN DINE-IN VS TAKEAWAY -->
+<section class="box">
+    <h2>Perbandingan Layanan (Dine-In vs Takeaway)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Jenis Layanan</th>
+                <th>Jumlah Pesanan</th>
+                <th>Total Pendapatan</th>
+                <th>Rata-Rata Belanja</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ly in banding_layanan %}
+            <tr>
+                <td>{{ ly.Nama_Lyn }}</td>
+                <td>{{ ly.jml_pesanan }}</td>
+                <td>Rp{{ "{:,.0f}".format(ly.total_pendapatan) }}</td>
+                <td>Rp{{ "{:,.0f}".format(ly.rata_rata) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

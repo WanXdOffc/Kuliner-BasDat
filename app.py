@@ -22,8 +22,96 @@ def get_db():
 
 @app.route("/")
 def index():
-    # Sementara arahkan langsung ke halaman pelanggan sampai Tahap 4 selesai
-    return redirect(url_for("halaman_pelanggan"))
+    conn = get_db()
+    cur = conn.cursor(dictionary=True)
+
+    # 1. Ringkasan Agregasi (COUNT, SUM, AVG, MIN, MAX)
+    cur.execute("""
+        SELECT
+            COUNT(ID_Pembayaran) AS jml_transaksi,
+            COALESCE(SUM(Total), 0) AS total_omzet,
+            COALESCE(ROUND(AVG(Total), 0), 0) AS rata_rata,
+            COALESCE(MIN(Total), 0) AS terendah,
+            COALESCE(MAX(Total), 0) AS tertinggi
+        FROM pembayaran
+    """)
+    ringkasan = cur.fetchone()
+
+    # 2. Analitis 1: Top 5 Menu Paling Laris
+    cur.execute("""
+        SELECT
+            m.ID_Menu,
+            jm.Nama_Jenis,
+            COALESCE(lv.Nama_Level, '-') AS Nama_Level,
+            SUM(dp.Qty) AS total_qty,
+            SUM(dp.Qty * dp.Harga_Satuan) AS total_omzet
+        FROM detail_pesanan dp
+        INNER JOIN menu m ON dp.ID_Menu = m.ID_Menu
+        INNER JOIN jenis_menu jm ON m.ID_Jenis = jm.ID_Jenis
+        LEFT JOIN `level` lv ON m.ID_Level = lv.ID_Level
+        GROUP BY m.ID_Menu, jm.Nama_Jenis, lv.Nama_Level
+        ORDER BY total_qty DESC
+        LIMIT 5
+    """)
+    top_menu = cur.fetchall()
+
+    # 3. Analitis 2: Kinerja Kasir (LEFT JOIN agar kasir 0 transaksi tetap muncul)
+    cur.execute("""
+        SELECT
+            pg.ID_Ksr,
+            pg.Nama_Ksr,
+            COUNT(p.No_Nota) AS jml_nota,
+            COALESCE(SUM(pb.Total), 0) AS total_jual
+        FROM pegawai pg
+        LEFT JOIN pesanan p ON pg.ID_Ksr = p.ID_Ksr
+        LEFT JOIN pembayaran pb ON p.No_Nota = pb.No_Nota
+        GROUP BY pg.ID_Ksr, pg.Nama_Ksr
+        ORDER BY total_jual DESC
+    """)
+    kinerja_kasir = cur.fetchall()
+
+    # 4. Analitis 3: Pendapatan per Kategori Menu
+    cur.execute("""
+        SELECT
+            km.ID_Kat,
+            km.Nama_Kat,
+            COALESCE(SUM(dp.Qty), 0) AS total_item,
+            COALESCE(SUM(dp.Qty * dp.Harga_Satuan), 0) AS total_pendapatan
+        FROM kategori_menu km
+        LEFT JOIN jenis_menu jm ON km.ID_Kat = jm.ID_Kat
+        LEFT JOIN menu m ON jm.ID_Jenis = m.ID_Jenis
+        LEFT JOIN detail_pesanan dp ON m.ID_Menu = dp.ID_Menu
+        GROUP BY km.ID_Kat, km.Nama_Kat
+        ORDER BY total_pendapatan DESC
+    """)
+    omzet_kategori = cur.fetchall()
+
+    # 5. Analitis 4: Perbandingan Layanan Dine-In vs Takeaway
+    cur.execute("""
+        SELECT
+            ly.ID_Layanan,
+            ly.Nama_Lyn,
+            COUNT(p.No_Nota) AS jml_pesanan,
+            COALESCE(SUM(pb.Total), 0) AS total_pendapatan,
+            COALESCE(ROUND(AVG(pb.Total), 0), 0) AS rata_rata
+        FROM layanan ly
+        LEFT JOIN pesanan p ON ly.ID_Layanan = p.ID_Layanan
+        LEFT JOIN pembayaran pb ON p.No_Nota = pb.No_Nota
+        GROUP BY ly.ID_Layanan, ly.Nama_Lyn
+        ORDER BY total_pendapatan DESC
+    """)
+    banding_layanan = cur.fetchall()
+
+    cur.close()
+    conn.close()
+    return render_template(
+        "index.html",
+        ringkasan=ringkasan,
+        top_menu=top_menu,
+        kinerja_kasir=kinerja_kasir,
+        omzet_kategori=omzet_kategori,
+        banding_layanan=banding_layanan
+    )
 
 # Pelanggan Section + Stored Function
 @app.route("/pelanggan")
