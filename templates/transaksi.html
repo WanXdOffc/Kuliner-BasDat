@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kelola Transaksi</h1>
+
+<!-- FORM 1: BUAT TRANSAKSI BARU (sp_buat_transaksi_baru) -->
+<section class="box">
+    <h2>Buat Transaksi Baru</h2>
+    <form action="/transaksi/baru" method="POST" class="form-row">
+        <input type="text" name="no_nota" placeholder="No Nota (cth: N-011)" required>
+        <input type="text" name="id_pembayaran" placeholder="ID Bayar (cth: PAY-11)" required>
+
+        <select name="id_ksr" required>
+            <option value="">-- Pilih Kasir --</option>
+            {% for k in daftar_kasir %}
+                <option value="{{ k.ID_Ksr }}">{{ k.ID_Ksr }} - {{ k.Nama_Ksr }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="id_plg" required>
+            <option value="">-- Pilih Pelanggan --</option>
+            {% for p in daftar_pelanggan %}
+                <option value="{{ p.ID_Plg }}">{{ p.ID_Plg }} - {{ p.Nama_Plg }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="id_layanan" required>
+            <option value="">-- Layanan --</option>
+            {% for l in daftar_layanan %}
+                <option value="{{ l.ID_Layanan }}">{{ l.Nama_Lyn }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="meja">
+            <option value="">-- Tanpa Meja (Takeaway) --</option>
+            {% for mj in daftar_meja %}
+                <option value="{{ mj.Meja }}">{{ mj.Meja }} ({{ mj.Kapasitas }})</option>
+            {% endfor %}
+        </select>
+
+        <select name="mtd_bayar" required>
+            <option value="">-- Metode Bayar --</option>
+            <option value="QRIS">QRIS</option>
+            <option value="Tunai">Tunai</option>
+            <option value="Transfer">Transfer</option>
+        </select>
+
+        <select name="id_menu" required>
+            <option value="">-- Pilih Menu Pertama --</option>
+            {% for m in daftar_menu %}
+                <option value="{{ m.ID_Menu }}">{{ m.ID_Menu }} - {{ m.Nama_Jenis }} ({{ m.Nama_Level }}) - Rp{{ m.Harga }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="number" name="qty" placeholder="Qty" required>
+        <button type="submit" class="btn-primary">Buat Nota</button>
+    </form>
+</section>
+
+<!-- FORM 2: TAMBAH ITEM KE NOTA LAMA (sp_tambah_item_pesanan) -->
+<section class="box">
+    <h2>Tambah Item ke Nota yang Ada</h2>
+    <form action="/transaksi/tambah-item" method="POST" class="form-row">
+        <select name="no_nota" required>
+            <option value="">-- Pilih No Nota --</option>
+            {% for p in daftar_pesanan %}
+                <option value="{{ p.No_Nota }}">{{ p.No_Nota }} ({{ p.Nama_Plg }})</option>
+            {% endfor %}
+        </select>
+
+        <select name="id_menu" required>
+            <option value="">-- Pilih Menu --</option>
+            {% for m in daftar_menu %}
+                <option value="{{ m.ID_Menu }}">{{ m.ID_Menu }} - {{ m.Nama_Jenis }} ({{ m.Nama_Level }}) - Rp{{ m.Harga }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="number" name="qty" placeholder="Qty (uji <= 0 untuk CHECK)" required>
+        <button type="submit" class="btn-edit">Tambah Item</button>
+    </form>
+</section>
+
+<!-- TABEL 1: DAFTAR NOTA TRANSAKSI -->
+<section class="box">
+    <h2>Daftar Nota Transaksi</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>No Nota</th>
+                <th>Waktu</th>
+                <th>Pelanggan</th>
+                <th>Kasir</th>
+                <th>Layanan</th>
+                <th>Meja</th>
+                <th>Total</th>
+                <th>Metode</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in daftar_pesanan %}
+            <tr>
+                <td>{{ p.No_Nota }}</td>
+                <td>{{ p.Waktu_Pesan }}</td>
+                <td>{{ p.Nama_Plg }}</td>
+                <td>{{ p.Nama_Ksr }}</td>
+                <td>{{ p.Nama_Lyn }}</td>
+                <td>{{ p.Meja }}</td>
+                <td>Rp{{ "{:,}".format(p.Total or 0) }}</td>
+                <td>{{ p.Mtd_Bayar }}</td>
+                <td>
+                    <form action="/transaksi/hapus-nota/{{ p.No_Nota }}" method="POST">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Hapus seluruh nota {{ p.No_Nota }}?')">Hapus Nota</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<!-- TABEL 2: RINCIAN ITEM PESANAN (sp_hapus_item_pesanan) -->
+<section class="box">
+    <h2>Rincian Item per Nota</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>No Nota</th>
+                <th>ID Menu</th>
+                <th>Nama Menu</th>
+                <th>Qty</th>
+                <th>Harga Satuan</th>
+                <th>Subtotal</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in daftar_detail %}
+            <tr>
+                <td>{{ d.No_Nota }}</td>
+                <td>{{ d.ID_Menu }}</td>
+                <td>{{ d.Nama_Jenis }} ({{ d.Nama_Level }})</td>
+                <td>{{ d.Qty }}</td>
+                <td>Rp{{ "{:,}".format(d.Harga_Satuan) }}</td>
+                <td>Rp{{ "{:,}".format(d.Qty * d.Harga_Satuan) }}</td>
+                <td>
+                    <form action="/transaksi/hapus-item/{{ d.No_Nota }}/{{ d.ID_Menu }}" method="POST">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Hapus item {{ d.ID_Menu }} dari {{ d.No_Nota }}?')">Hapus Item</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
