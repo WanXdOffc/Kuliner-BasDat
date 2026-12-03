@@ -1,3 +1,5 @@
+CREATE DATABASE  IF NOT EXISTS `db_kuliner_final` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `db_kuliner_final`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
 -- Host: localhost    Database: db_kuliner_final
@@ -310,6 +312,186 @@ LOCK TABLES `pesanan` WRITE;
 INSERT INTO `pesanan` VALUES ('N-001','2026-11-04 18:00:00','KS01','P01','L01','M-04'),('N-002','2026-11-04 18:15:00','KS02','P02','L01','M-02'),('N-003','2026-11-04 18:20:00','KS01','P03','L01','M-01'),('N-004','2026-11-04 18:35:00','KS02','P04','L02',NULL),('N-005','2026-11-04 18:45:00','KS01','P05','L01','M-05'),('N-006','2026-11-04 19:00:00','KS02','P06','L01','M-03'),('N-007','2026-11-04 19:15:00','KS03','P07','L01','M-06'),('N-008','2026-11-04 19:30:00','KS03','P08','L02',NULL),('N-009','2026-11-04 19:40:00','KS01','P01','L01','M-04'),('N-010','2026-11-04 20:00:00','KS02','P09','L01','M-07');
 /*!40000 ALTER TABLE `pesanan` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Dumping routines for database 'db_kuliner_final'
+--
+/*!50003 DROP FUNCTION IF EXISTS `fn_hitung_total_nota` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE DEFINER=`root`@`localhost` FUNCTION `fn_hitung_total_nota`(p_no_nota VARCHAR(20)) RETURNS int
+    READS SQL DATA
+    DETERMINISTIC
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+
+    SELECT COALESCE(SUM(Qty * Harga_Satuan), 0)
+    INTO v_total
+    FROM detail_pesanan
+    WHERE No_Nota = p_no_nota;
+
+    RETURN v_total;
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP FUNCTION IF EXISTS `fn_total_belanja_pelanggan` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE DEFINER=`root`@`localhost` FUNCTION `fn_total_belanja_pelanggan`(p_id_plg VARCHAR(10)) RETURNS int
+    READS SQL DATA
+    DETERMINISTIC
+BEGIN
+    DECLARE v_total INT DEFAULT 0;
+
+    SELECT COALESCE(SUM(pb.Total), 0)
+    INTO v_total
+    FROM pesanan p
+    INNER JOIN pembayaran pb ON p.No_Nota = pb.No_Nota
+    WHERE p.ID_Plg = p_id_plg;
+
+    RETURN v_total;
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `sp_buat_transaksi_baru` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_buat_transaksi_baru`(
+    IN p_no_nota VARCHAR(20),
+    IN p_id_ksr VARCHAR(10),
+    IN p_id_plg VARCHAR(10),
+    IN p_id_layanan VARCHAR(10),
+    IN p_meja VARCHAR(10),
+    IN p_id_pembayaran VARCHAR(20),
+    IN p_mtd_bayar VARCHAR(20),
+    IN p_id_menu VARCHAR(10),
+    IN p_qty INT
+)
+BEGIN
+    DECLARE v_harga INT;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    -- 1. Ambil harga resmi dari tabel menu
+    SELECT Harga INTO v_harga
+    FROM menu
+    WHERE ID_Menu = p_id_menu;
+
+    -- 2. Simpan header pesanan (waktu pesan otomatis NOW())
+    INSERT INTO pesanan (No_Nota, Waktu_Pesan, ID_Ksr, ID_Plg, ID_Layanan, Meja)
+    VALUES (p_no_nota, NOW(), p_id_ksr, p_id_plg, p_id_layanan, p_meja);
+
+    -- 3. Simpan item pertama ke detail_pesanan
+    INSERT INTO detail_pesanan (No_Nota, ID_Menu, Qty, Harga_Satuan)
+    VALUES (p_no_nota, p_id_menu, p_qty, v_harga);
+
+    -- 4. Simpan pembayaran dengan total dihitung otomatis oleh Stored Function
+    INSERT INTO pembayaran (ID_Pembayaran, No_Nota, Total, Mtd_Bayar)
+    VALUES (p_id_pembayaran, p_no_nota, fn_hitung_total_nota(p_no_nota), p_mtd_bayar);
+
+    COMMIT;
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `sp_hapus_item_pesanan` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_hapus_item_pesanan`(
+    IN p_no_nota VARCHAR(20),
+    IN p_id_menu VARCHAR(10)
+)
+BEGIN
+    DELETE FROM detail_pesanan
+    WHERE No_Nota = p_no_nota AND ID_Menu = p_id_menu;
+
+    UPDATE pembayaran
+    SET Total = fn_hitung_total_nota(p_no_nota)
+    WHERE No_Nota = p_no_nota;
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `sp_tambah_item_pesanan` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_tambah_item_pesanan`(
+    IN p_no_nota VARCHAR(20),
+    IN p_id_menu VARCHAR(10),
+    IN p_qty INT
+)
+BEGIN
+    DECLARE v_harga INT;
+
+    -- Ambil harga resmi langsung dari tabel menu
+    SELECT Harga INTO v_harga
+    FROM menu
+    WHERE ID_Menu = p_id_menu;
+
+    -- Masukkan ke detail_pesanan (akan otomatis ditolak jika Qty <= 0 oleh CHECK constraint)
+    INSERT INTO detail_pesanan (No_Nota, ID_Menu, Qty, Harga_Satuan)
+    VALUES (p_no_nota, p_id_menu, p_qty, v_harga);
+
+    -- Update total di tabel pembayaran menggunakan Stored Function di atas
+    UPDATE pembayaran
+    SET Total = fn_hitung_total_nota(p_no_nota)
+    WHERE No_Nota = p_no_nota;
+END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -320,4 +502,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-04  5:25:39
+-- Dump completed on 2026-12-04  6:20:57

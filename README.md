@@ -1,48 +1,59 @@
 # Kuliner BasDat
 
-Kuliner BasDat is a Database Systems course project that combines a MySQL database with a Python Flask web application. It provides a small restaurant management interface for viewing sales analytics, managing customers and menu items, and recording transactions.
+Kuliner BasDat is a Database Systems course project built with MySQL and Python Flask. It provides a web-based interface for restaurant sales analytics, customer and menu management, and order transactions.
+
+The project also demonstrates MySQL tables, relationships, stored functions, stored procedures, transactions, constraints, joins, aggregation, and cascade deletion.
 
 ## Tech Stack
 
-- Python 3 and Flask
-- MySQL 8 / MySQL Connector/Python
-- Jinja2 templates and HTML/CSS
-- python-dotenv for environment-based database configuration
-- Werkzeug and the Flask dependency packages listed in [`requirements.txt`](./requirements.txt)
+- Python 3
+- Flask 3
+- MySQL 8
+- mysql-connector-python
+- python-dotenv
+- Jinja2 and HTML/CSS
+- Werkzeug
 
 ## Features & Database Overview
 
-The application routes in [`app.py`](./app.py) provide:
+The routes in [`app.py`](./app.py) provide:
 
-- `/`: sales summary, top-selling menus, cashier performance, category revenue, and dine-in/takeaway comparisons.
-- `/pelanggan`: customer listing plus add, edit, and delete operations.
-- `/menu`: menu listing with category and level information plus add, edit, and delete operations.
-- `/transaksi`: order and payment listing, transaction creation, item addition/removal, and transaction deletion.
+- `/` - sales summary, top 5 menu items, cashier performance, revenue per category, and dine-in vs takeaway analysis.
+- `/pelanggan` - customer listing, addition, editing, and deletion.
+- `/menu` - menu listing with category and level details, addition, price editing, and deletion.
+- `/transaksi` - order and payment listings, new transaction creation, item addition/removal, and transaction deletion.
 
-The database dump [`database/db_kuliner_final.sql`](./database/db_kuliner_final.sql) contains **11 tables**:
+The SQL dump [`database/db_kuliner_final.sql`](./database/db_kuliner_final.sql) contains:
 
-- `detail_pesanan`, `jenis_menu`, `kategori_menu`, `layanan`, `level`, `meja`, `menu`, `pegawai`, `pelanggan`, `pembayaran`, and `pesanan`
+- **11 tables:** `detail_pesanan`, `jenis_menu`, `kategori_menu`, `layanan`, `level`, `meja`, `menu`, `pegawai`, `pelanggan`, `pembayaran`, and `pesanan`.
+- **2 stored functions:**
+  - `fn_hitung_total_nota` - calculates a note total from order details.
+  - `fn_total_belanja_pelanggan` - calculates the total payments made by a customer.
+- **3 stored procedures:**
+  - `sp_buat_transaksi_baru` - creates a complete transaction with the first item and payment inside a transaction.
+  - `sp_tambah_item_pesanan` - adds an item and recalculates the payment total.
+  - `sp_hapus_item_pesanan` - removes an item and recalculates the payment total.
 
-No stored function or stored procedure definitions are present in the current SQL dump. The application code references `fn_total_belanja_pelanggan` and the stored procedures `sp_buat_transaksi_baru`, `sp_tambah_item_pesanan`, and `sp_hapus_item_pesanan`, so these routines must be available in MySQL for every transaction feature to work.
+The SQL dump includes table data, primary and foreign keys, constraints, cascade deletion, and the routines listed above.
 
 ## Project Structure
 
-- [`app.py`](./app.py)
-- [`requirements.txt`](./requirements.txt)
-- [`.env.example`](./.env.example)
-- [`README.md`](./README.md)
+- [`app.py`](./app.py) - Flask application and route handlers.
+- [`requirements.txt`](./requirements.txt) - Python dependencies.
+- [`.env.example`](./.env.example) - database environment variable template.
+- [`README.md`](./README.md) - project setup and usage guide.
 - [`database/`](./database/)
-  - [`db_kuliner_final.sql`](./database/db_kuliner_final.sql)
+  - [`db_kuliner_final.sql`](./database/db_kuliner_final.sql) - database dump, sample data, functions, and procedures.
 - [`templates/`](./templates/)
-  - [`base.html`](./templates/base.html)
-  - [`index.html`](./templates/index.html)
-  - [`menu.html`](./templates/menu.html)
-  - [`pelanggan.html`](./templates/pelanggan.html)
-  - [`transaksi.html`](./templates/transaksi.html)
+  - [`base.html`](./templates/base.html) - shared layout and navigation.
+  - [`index.html`](./templates/index.html) - dashboard and sales analytics.
+  - [`pelanggan.html`](./templates/pelanggan.html) - customer management.
+  - [`menu.html`](./templates/menu.html) - menu management.
+  - [`transaksi.html`](./templates/transaksi.html) - transaction management.
 - [`static/`](./static/)
-  - [`style.css`](./static/style.css)
+  - [`style.css`](./static/style.css) - application styles.
 - [`reports 1 and 2/`](./reports%201%20and%202/)
-  - [`LAPORAN 1 BASIS DATA.pdf`](./reports%201%20and%202/LAPORAN%201%20BASIS%20DATA.pdf)
+  - [`LAPORAN 1 BASIS DATA.pdf`](./reports%201%20and%202/LAPORAN%201%20BASIS%20DATA.pdf) - course report.
 
 ## Setup & Installation
 
@@ -50,15 +61,17 @@ No stored function or stored procedure definitions are present in the current SQ
 
 - Python 3.x
 - MySQL 8.x
-- MySQL Workbench or the MySQL command-line client
+- MySQL Workbench or MySQL CLI
 - Git
 
 ### 1. Clone the repository
 
 ```powershell
-git clone https://github.com/WanXdOffc/Kuliner-BasDat
+git clone <repository-url>
 cd Kuliner
 ```
+
+Replace `<repository-url>` with the repository URL.
 
 ### 2. Create and activate a virtual environment
 
@@ -84,25 +97,25 @@ pip install -r requirements.txt
 
 ### 4. Set up the database
 
-Create a database named `db_kuliner_final` and import [`database/db_kuliner_final.sql`](./database/db_kuliner_final.sql).
+Create the database and import [`database/db_kuliner_final.sql`](./database/db_kuliner_final.sql). This dump creates the tables and defines the stored functions and procedures.
 
 Using MySQL Workbench:
 
-1. Open MySQL Workbench and connect to the local MySQL server.
+1. Open MySQL Workbench and connect to the MySQL server.
 2. Run `CREATE DATABASE db_kuliner_final;`.
-3. Open `database/db_kuliner_final.sql`.
-4. Select `db_kuliner_final` or run `USE db_kuliner_final;`, then execute the SQL script.
+3. Open [`database/db_kuliner_final.sql`](./database/db_kuliner_final.sql).
+4. Select `db_kuliner_final` or run `USE db_kuliner_final;`, then execute the full script.
 
-Using the MySQL CLI:
+Using MySQL CLI:
 
 ```powershell
 mysql -u root -p -e "CREATE DATABASE db_kuliner_final;"
-mysql -u root -p db_kuliner_final < "database/db_kuliner_final.sql"
+mysql -u root -p db_kuliner_final < "database\db_kuliner_final.sql"
 ```
 
 ### 5. Configure the environment
 
-Copy [`.env.example`](./.env.example) to `.env`:
+Copy [`.env.example`](./.env.example) to `.env`.
 
 Windows PowerShell:
 
@@ -125,7 +138,7 @@ DB_PASSWORD=pwlu
 DB_NAME=db_kuliner_final
 ```
 
-Replace `DB_USER` and `DB_PASSWORD` with your local MySQL credentials. Keep `.env` local and do not commit it.
+Fill in the local MySQL username and password. Keep `.env` private and do not commit it.
 
 ### 6. Run the application
 
@@ -139,6 +152,6 @@ Open `http://127.0.0.1:5000` in a browser.
 
 | Name | Student ID |
 |---|---|
-| I Ketut Dharmawan | 2515101040 |
-| Ayatullah Raditya Rassya Maulana  | 2515101015 |
-| I Nyoman Yoma Mahadeva  | 2515101133 |
+| Member 1 | Student ID |
+| Member 2 | Student ID |
+| Member 3 | Student ID |
