@@ -150,6 +150,6 @@ Open `http://127.0.0.1:5000` in a browser.
 
 | Name | Student ID |
 |---|---|
-| Member 1 | Student ID |
-| Member 2 | Student ID |
-| Member 3 | Student ID |
+| I Ketut Dharmawan | 2515101040 |
+| Ayatullah Raditya Rassya Maulana  | 2515101015 |
+| I Nyoman Yoma Mahadeva  | 2515101133 |
