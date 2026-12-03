@@ -2,11 +2,31 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Tes Koneksi Kuliner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuliner BasDat</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <h1>Flask Berhasil Jalan!</h1>
-    <p>Terhubung ke database: <strong>{{ db_aktif }}</strong></p>
+    <nav class="navbar">
+        <div class="brand">Kuliner BasDat</div>
+        <div class="nav-links">
+            <a href="/">Dashboard</a>
+            <a href="/pelanggan">Pelanggan</a>
+            <a href="/menu">Menu</a>
+            <a href="/transaksi">Transaksi</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>

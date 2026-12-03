@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kelola Data Pelanggan</h1>
+
+<section class="box">
+    <h2>Tambah Pelanggan Baru</h2>
+    <form action="/pelanggan/tambah" method="POST" class="form-row">
+        <input type="text" name="id_plg" placeholder="ID Pelanggan (cth: P10)" required>
+        <input type="text" name="nama_plg" placeholder="Nama Pelanggan" required>
+        <button type="submit" class="btn-primary">Simpan</button>
+    </form>
+</section>
+
+<section class="box">
+    <h2>Daftar Pelanggan</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID Pelanggan</th>
+                <th>Nama Pelanggan (Edit)</th>
+                <th>Total Belanja (Function)</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in daftar_pelanggan %}
+            <tr>
+                <td>{{ p.ID_Plg }}</td>
+                <td>
+                    <form action="/pelanggan/edit/{{ p.ID_Plg }}" method="POST" class="inline-form">
+                        <input type="text" name="nama_plg" value="{{ p.Nama_Plg }}" required>
+                        <button type="submit" class="btn-edit">Update</button>
+                    </form>
+                </td>
+                <td>Rp{{ "{:,}".format(p.Total_Belanja) }}</td>
+                <td>
+                    <form action="/pelanggan/hapus/{{ p.ID_Plg }}" method="POST">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Hapus pelanggan {{ p.ID_Plg }}?')">Hapus</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
