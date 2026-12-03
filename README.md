@@ -67,11 +67,9 @@ The SQL dump includes table data, primary and foreign keys, constraints, cascade
 ### 1. Clone the repository
 
 ```powershell
-git clone <repository-url>
-cd Kuliner
+git clone https://github.com/WanXdOffc/Kuliner-BasDat.git
+cd Kuliner-BasDat
 ```
-
-Replace `<repository-url>` with the repository URL.
 
 ### 2. Create and activate a virtual environment
 
