@@ -8,7 +8,7 @@ load_dotenv()
 app = Flask(__name__)
 app.secret_key = "kuliner_basdat_rahasia"
 
-# Sesuaikan dengan koneksi MySQL Workbench kamu
+# Database configuration from environment variables
 DB_CONFIG = {
     "host": os.getenv("DB_HOST"),
     "user": os.getenv("DB_USER"),
@@ -25,10 +25,7 @@ def index():
     # Sementara arahkan langsung ke halaman pelanggan sampai Tahap 4 selesai
     return redirect(url_for("halaman_pelanggan"))
 
-
-# ==========================================
-# TAHAP 1: CRUD PELANGGAN + STORED FUNCTION
-# ==========================================
+# Pelanggan Section + Stored Function
 @app.route("/pelanggan")
 def halaman_pelanggan():
     conn = get_db()
@@ -110,6 +107,109 @@ def hapus_pelanggan(id_plg):
         conn.close()
 
     return redirect(url_for("halaman_pelanggan"))
+
+# Menu Section
+@app.route("/menu")
+def halaman_menu():
+    conn = get_db()
+    cur = conn.cursor(dictionary=True)
+
+    # JOIN 4 tabel (LEFT JOIN ke level karena ID_Level boleh NULL)
+    cur.execute("""
+        SELECT
+            m.ID_Menu,
+            jm.Nama_Jenis,
+            km.Nama_Kat,
+            COALESCE(lv.Nama_Level, '-') AS Nama_Level,
+            m.Harga
+        FROM menu m
+        INNER JOIN jenis_menu jm ON m.ID_Jenis = jm.ID_Jenis
+        INNER JOIN kategori_menu km ON jm.ID_Kat = km.ID_Kat
+        LEFT JOIN `level` lv ON m.ID_Level = lv.ID_Level
+        ORDER BY m.ID_Menu ASC
+    """)
+    daftar_menu = cur.fetchall()
+
+    # Data dropdown untuk form tambah menu
+    cur.execute("SELECT ID_Jenis, Nama_Jenis FROM jenis_menu ORDER BY ID_Jenis")
+    daftar_jenis = cur.fetchall()
+
+    cur.execute("SELECT ID_Level, Nama_Level, Kategori_Level FROM `level` ORDER BY ID_Level")
+    daftar_level = cur.fetchall()
+
+    cur.close()
+    conn.close()
+    return render_template(
+        "menu.html",
+        daftar_menu=daftar_menu,
+        daftar_jenis=daftar_jenis,
+        daftar_level=daftar_level
+    )
+
+
+@app.route("/menu/tambah", methods=["POST"])
+def tambah_menu():
+    id_menu = request.form["id_menu"].strip()
+    id_jenis = request.form["id_jenis"]
+    # Jika dropdown level dibiarkan kosong, simpan sebagai None (NULL di MySQL)
+    id_level = request.form["id_level"] or None
+    harga = request.form["harga"]
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "INSERT INTO menu (ID_Menu, ID_Jenis, ID_Level, Harga) VALUES (%s, %s, %s, %s)",
+            (id_menu, id_jenis, id_level, harga)
+        )
+        conn.commit()
+        flash(f"Menu {id_menu} berhasil ditambahkan.", "success")
+    except mysql.connector.Error as err:
+        flash(f"Gagal menambah menu: {err}", "error")
+    finally:
+        cur.close()
+        conn.close()
+
+    return redirect(url_for("halaman_menu"))
+
+
+@app.route("/menu/edit/<id_menu>", methods=["POST"])
+def edit_menu(id_menu):
+    harga_baru = request.form["harga"]
+
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            "UPDATE menu SET Harga = %s WHERE ID_Menu = %s",
+            (harga_baru, id_menu)
+        )
+        conn.commit()
+        flash(f"Harga menu {id_menu} berhasil diubah menjadi Rp{int(harga_baru):,}.", "success")
+    except mysql.connector.Error as err:
+        flash(f"Gagal mengubah harga menu: {err}", "error")
+    finally:
+        cur.close()
+        conn.close()
+
+    return redirect(url_for("halaman_menu"))
+
+
+@app.route("/menu/hapus/<id_menu>", methods=["POST"])
+def hapus_menu(id_menu):
+    conn = get_db()
+    cur = conn.cursor()
+    try:
+        cur.execute("DELETE FROM menu WHERE ID_Menu = %s", (id_menu,))
+        conn.commit()
+        flash(f"Menu {id_menu} berhasil dihapus.", "success")
+    except mysql.connector.Error as err:
+        flash(f"Menu {id_menu} tidak bisa dihapus (masih dipakai di transaksi): {err}", "error")
+    finally:
+        cur.close()
+        conn.close()
+
+    return redirect(url_for("halaman_menu"))
 
 if __name__ == "__main__":
     app.run(debug=True)

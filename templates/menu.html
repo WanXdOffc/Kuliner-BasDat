@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kelola Data Menu</h1>
+
+<section class="box">
+    <h2>Tambah Menu Baru</h2>
+    <form action="/menu/tambah" method="POST" class="form-row">
+        <input type="text" name="id_menu" placeholder="ID Menu (cth: M03)" required>
+
+        <select name="id_jenis" required>
+            <option value="">-- Pilih Jenis Menu --</option>
+            {% for j in daftar_jenis %}
+                <option value="{{ j.ID_Jenis }}">{{ j.ID_Jenis }} - {{ j.Nama_Jenis }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="id_level">
+            <option value="">-- Tanpa Level (NULL) --</option>
+            {% for l in daftar_level %}
+                <option value="{{ l.ID_Level }}">{{ l.ID_Level }} - {{ l.Nama_Level }} ({{ l.Kategori_Level }})</option>
+            {% endfor %}
+        </select>
+
+        <input type="number" name="harga" placeholder="Harga (Rp)" min="0" required>
+        <button type="submit" class="btn-primary">Simpan</button>
+    </form>
+</section>
+
+<section class="box">
+    <h2>Daftar Menu</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nama Menu</th>
+                <th>Kategori</th>
+                <th>Level</th>
+                <th>Harga (Edit)</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in daftar_menu %}
+            <tr>
+                <td>{{ m.ID_Menu }}</td>
+                <td>{{ m.Nama_Jenis }}</td>
+                <td>{{ m.Nama_Kat }}</td>
+                <td>{{ m.Nama_Level }}</td>
+                <td>
+                    <form action="/menu/edit/{{ m.ID_Menu }}" method="POST" class="inline-form">
+                        <input type="number" name="harga" value="{{ m.Harga }}" min="0" required>
+                        <button type="submit" class="btn-edit">Update</button>
+                    </form>
+                </td>
+                <td>
+                    <form action="/menu/hapus/{{ m.ID_Menu }}" method="POST">
+                        <button type="submit" class="btn-delete" onclick="return confirm('Hapus menu {{ m.ID_Menu }}?')">Hapus</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}
