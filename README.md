@@ -54,6 +54,7 @@ The SQL dump includes table data, primary and foreign keys, constraints, cascade
   - [`style.css`](./static/style.css) - application styles.
 - [`reports 1 and 2/`](./reports%201%20and%202/)
   - [`LAPORAN 1 BASIS DATA.pdf`](./reports%201%20and%202/LAPORAN%201%20BASIS%20DATA.pdf) - course report.
+  - [`LAPORAN 2 - IMPLEMENTASI DATABASE.pdf`](./reports%201%20and%202/LAPORAN%202%20-%20IMPLEMENTASI%20DATABASE.pdf) - course report.
 
 ## Setup & Installation
 

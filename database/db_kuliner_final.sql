@@ -43,7 +43,7 @@ CREATE TABLE `detail_pesanan` (
 
 LOCK TABLES `detail_pesanan` WRITE;
 /*!40000 ALTER TABLE `detail_pesanan` DISABLE KEYS */;
-INSERT INTO `detail_pesanan` VALUES ('N-001','M01',2,15000),('N-001','S01',1,10000),('N-002','A01',1,12000),('N-003','D01',2,5000),('N-003','M02',2,15000),('N-004','M01',3,15000),('N-005','S02',2,9000),('N-006','A01',2,12000),('N-006','D02',2,6000),('N-007','M02',4,15000),('N-007','S01',2,10000),('N-008','D01',5,5000),('N-009','D03',1,7000),('N-010','M01',1,15000),('N-010','M02',1,15000);
+INSERT INTO `detail_pesanan` VALUES ('N-001','M01',2,15000),('N-001','S01',1,10000),('N-002','A01',1,12000),('N-003','D01',2,5000),('N-003','M02',2,15000),('N-004','M01',3,15000),('N-005','S02',2,9000),('N-006','A01',2,12000),('N-006','D02',2,6000),('N-007','M02',4,15000),('N-007','S01',2,10000),('N-008','D01',5,5000),('N-009','D03',1,7000),('N-010','M01',1,15000),('N-010','M02',1,15000),('N-011','A01',1,12000);
 /*!40000 ALTER TABLE `detail_pesanan` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -273,7 +273,7 @@ CREATE TABLE `pembayaran` (
 
 LOCK TABLES `pembayaran` WRITE;
 /*!40000 ALTER TABLE `pembayaran` DISABLE KEYS */;
-INSERT INTO `pembayaran` VALUES ('PAY-01','N-001',40000,'QRIS'),('PAY-02','N-002',12000,'Tunai'),('PAY-03','N-003',40000,'Tunai'),('PAY-04','N-004',45000,'Transfer'),('PAY-05','N-005',18000,'QRIS'),('PAY-06','N-006',36000,'Tunai'),('PAY-07','N-007',80000,'QRIS'),('PAY-08','N-008',25000,'Tunai'),('PAY-09','N-009',7000,'QRIS'),('PAY-10','N-010',30000,'Transfer');
+INSERT INTO `pembayaran` VALUES ('PAY-01','N-001',40000,'QRIS'),('PAY-02','N-002',12000,'Tunai'),('PAY-03','N-003',40000,'Tunai'),('PAY-04','N-004',45000,'Transfer'),('PAY-05','N-005',18000,'QRIS'),('PAY-06','N-006',36000,'Tunai'),('PAY-07','N-007',80000,'QRIS'),('PAY-08','N-008',25000,'Tunai'),('PAY-09','N-009',7000,'QRIS'),('PAY-10','N-010',30000,'Transfer'),('PAY-11','N-011',12000,'QRIS');
 /*!40000 ALTER TABLE `pembayaran` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -309,7 +309,7 @@ CREATE TABLE `pesanan` (
 
 LOCK TABLES `pesanan` WRITE;
 /*!40000 ALTER TABLE `pesanan` DISABLE KEYS */;
-INSERT INTO `pesanan` VALUES ('N-001','2026-11-04 18:00:00','KS01','P01','L01','M-04'),('N-002','2026-11-04 18:15:00','KS02','P02','L01','M-02'),('N-003','2026-11-04 18:20:00','KS01','P03','L01','M-01'),('N-004','2026-11-04 18:35:00','KS02','P04','L02',NULL),('N-005','2026-11-04 18:45:00','KS01','P05','L01','M-05'),('N-006','2026-11-04 19:00:00','KS02','P06','L01','M-03'),('N-007','2026-11-04 19:15:00','KS03','P07','L01','M-06'),('N-008','2026-11-04 19:30:00','KS03','P08','L02',NULL),('N-009','2026-11-04 19:40:00','KS01','P01','L01','M-04'),('N-010','2026-11-04 20:00:00','KS02','P09','L01','M-07');
+INSERT INTO `pesanan` VALUES ('N-001','2026-11-04 18:00:00','KS01','P01','L01','M-04'),('N-002','2026-11-04 18:15:00','KS02','P02','L01','M-02'),('N-003','2026-11-04 18:20:00','KS01','P03','L01','M-01'),('N-004','2026-11-04 18:35:00','KS02','P04','L02',NULL),('N-005','2026-11-04 18:45:00','KS01','P05','L01','M-05'),('N-006','2026-11-04 19:00:00','KS02','P06','L01','M-03'),('N-007','2026-11-04 19:15:00','KS03','P07','L01','M-06'),('N-008','2026-11-04 19:30:00','KS03','P08','L02',NULL),('N-009','2026-11-04 19:40:00','KS01','P01','L01','M-04'),('N-010','2026-11-04 20:00:00','KS02','P09','L01','M-07'),('N-011','2026-12-04 16:05:18','KS01','P01','L01','M-01');
 /*!40000 ALTER TABLE `pesanan` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -473,16 +473,22 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_tambah_item_pesanan`(
 BEGIN
     DECLARE v_harga INT;
 
-    -- Ambil harga resmi langsung dari tabel menu
+    -- Validasi manual agar Qty <= 0 tetap ditolak saat masuk cabang UPDATE
+    IF p_qty <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Quantity must be greater than 0';
+    END IF;
+
     SELECT Harga INTO v_harga
     FROM menu
     WHERE ID_Menu = p_id_menu;
 
-    -- Masukkan ke detail_pesanan (akan otomatis ditolak jika Qty <= 0 oleh CHECK constraint)
+    -- Sesuai Rule R6: jika (No_Nota, ID_Menu) sudah ada, tambahkan Qty-nya
     INSERT INTO detail_pesanan (No_Nota, ID_Menu, Qty, Harga_Satuan)
-    VALUES (p_no_nota, p_id_menu, p_qty, v_harga);
+    VALUES (p_no_nota, p_id_menu, p_qty, v_harga)
+    ON DUPLICATE KEY UPDATE
+        Qty = Qty + p_qty;
 
-    -- Update total di tabel pembayaran menggunakan Stored Function di atas
     UPDATE pembayaran
     SET Total = fn_hitung_total_nota(p_no_nota)
     WHERE No_Nota = p_no_nota;
@@ -502,4 +508,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-04  6:20:57
+-- Dump completed on 2026-12-04 16:50:04
